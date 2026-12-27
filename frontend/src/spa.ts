@@ -1,8 +1,10 @@
+import { renderCatalog, renderRecipe } from "./catalog.js";
+
 type Route = { path: string; label: string; description: string };
 
 const routes: Route[] = [
   { path: "/demo", label: "Обзор", description: "Выберите раздел, чтобы посмотреть подготовленные экраны." },
-  { path: "/recipes", label: "Рецепты", description: "Каталог рецептов появится здесь." },
+  { path: "/recipes", label: "Рецепты", description: "Найдите идею для следующего блюда." },
   { path: "/ingredients", label: "Поиск по продуктам", description: "Поиск по имеющимся продуктам появится здесь." },
   { path: "/pantry", label: "Мои продукты", description: "Список имеющихся продуктов появится здесь." },
   { path: "/menu", label: "Меню", description: "Недельное меню появится здесь." },
@@ -41,7 +43,8 @@ export function startRouter(): void {
     authLayout!.hidden = !onAuth;
     shell.hidden = onAuth;
     if (onAuth) { document.title = "Вход — Умная кулинарная книга"; return; }
-    const route = routes.find((entry) => entry.path === path);
+    const detail = /^\/recipes\/([^/]+)$/.exec(path);
+    const route = routes.find((entry) => entry.path === path) ?? (detail ? { path, label: "Рецепт", description: "" } : undefined);
     nav.querySelectorAll("a").forEach((item) => {
       if (item.getAttribute("href") === `#${path}`) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
@@ -51,6 +54,13 @@ export function startRouter(): void {
     const title = node("h1", route?.label ?? "Страница не найдена");
     title.tabIndex = -1;
     main.append(notice, title, node("p", route?.description ?? "Проверьте адрес или вернитесь к обзору.", "app-description"));
+    if (path === "/recipes" || detail) {
+      const content = node("div"); main.append(content);
+      if (detail) {
+        try { void renderRecipe(content, decodeURIComponent(detail[1])); }
+        catch { content.textContent = "Некорректный адрес рецепта."; }
+      } else void renderCatalog(content);
+    }
     if (!route) main.append(link("Вернуться к обзору", "#/demo", "app-link"));
     document.title = `${route?.label ?? "Страница не найдена"} — Умная кулинарная книга`;
     if (focus) title.focus();
