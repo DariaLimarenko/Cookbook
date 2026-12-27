@@ -73,4 +73,13 @@ select:focus-visible { outline: 3px solid #ca7e42; outline-offset: 3px; }
 .recipe-badge { display: inline-block; color: #456b45; background: #edf2e8; padding: 5px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
 .recipe-meta, .result-count { color: #657260; font-size: 13px; }
 .recipe-detail li { margin: 9px 0; line-height: 1.5; }
+.recipe-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 24px; }
+.secondary { background: white; color: #355a36; border: 1px solid #9db397; border-radius: 6px; min-height: 40px; padding: 8px 12px; font-weight: 650; }
+.editor { max-width: 720px; display: grid; gap: 14px; background: white; border: 1px solid #e8ebe1; border-radius: 12px; padding: 22px; }
+.editor label { margin: 0; }
+.editor input, .editor select, .editor textarea { display: block; width: 100%; margin-top: 6px; border: 1px solid #dfe5da; border-radius: 7px; padding: 10px; background: white; }
+.editor textarea { min-height: 80px; resize: vertical; font: inherit; }
+.editor fieldset { min-width: 0; border: 1px solid #dfe5da; border-radius: 8px; padding: 16px; }
+.editor-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; align-items: end; margin-bottom: 14px; }
+.photo-preview { display: block; max-width: min(100%, 360px); max-height: 240px; object-fit: contain; margin: 12px 0; }
 @media (max-width: 760px) { .layout { display: block; } .intro { display: none; } .content { min-height: 100vh; justify-content: flex-start; padding: 24px 16px; } .mobile-brand { display: block; align-self: flex-start; margin: 0 0 30px 4px; } .auth-card { padding: 30px 24px 22px; } h1 { font-size: 32px; } }

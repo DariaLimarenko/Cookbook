@@ -1,4 +1,5 @@
 import { renderCatalog, renderRecipe } from "./catalog.js";
+import { renderEditor } from "./recipe-editor.js";
 
 type Route = { path: string; label: string; description: string };
 
@@ -43,8 +44,10 @@ export function startRouter(): void {
     authLayout!.hidden = !onAuth;
     shell.hidden = onAuth;
     if (onAuth) { document.title = "Вход — Умная кулинарная книга"; return; }
-    const detail = /^\/recipes\/([^/]+)$/.exec(path);
-    const route = routes.find((entry) => entry.path === path) ?? (detail ? { path, label: "Рецепт", description: "" } : undefined);
+    const editing = /^\/recipes\/([^/]+)\/edit$/.exec(path);
+    const creating = path === "/recipes/new";
+    const detail = !creating && !editing ? /^\/recipes\/([^/]+)$/.exec(path) : null;
+    const route = routes.find((entry) => entry.path === path) ?? (editing || creating ? { path, label: editing ? "Изменить рецепт" : "Новый рецепт", description: "Изменения доступны только в этой вкладке до её обновления." } : detail ? { path, label: "Рецепт", description: "" } : undefined);
     nav.querySelectorAll("a").forEach((item) => {
       if (item.getAttribute("href") === `#${path}`) item.setAttribute("aria-current", "page");
       else item.removeAttribute("aria-current");
@@ -54,9 +57,13 @@ export function startRouter(): void {
     const title = node("h1", route?.label ?? "Страница не найдена");
     title.tabIndex = -1;
     main.append(notice, title, node("p", route?.description ?? "Проверьте адрес или вернитесь к обзору.", "app-description"));
-    if (path === "/recipes" || detail) {
+    if (path === "/recipes" || detail || editing || creating) {
       const content = node("div"); main.append(content);
-      if (detail) {
+      if (editing) {
+        try { void renderEditor(content, decodeURIComponent(editing[1])); }
+        catch { content.textContent = "Некорректный адрес рецепта."; }
+      } else if (creating) void renderEditor(content);
+      else if (detail) {
         try { void renderRecipe(content, decodeURIComponent(detail[1])); }
         catch { content.textContent = "Некорректный адрес рецепта."; }
       } else void renderCatalog(content);

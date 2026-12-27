@@ -1,4 +1,4 @@
-import { demoRecipes, type Recipe, type RecipeSource } from "./recipes.js";
+import { deleteDemoRecipe, demoRecipes, saveDemoRecipe, type Recipe, type RecipeSource } from "./recipes.js";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = ""): HTMLElementTagNameMap[K] {
   const item = document.createElement(tag); item.textContent = text; item.className = className; return item;
@@ -32,7 +32,8 @@ export async function renderCatalog(target: HTMLElement, source: RecipeSource = 
       });
     }
     search.addEventListener("input", update); category.addEventListener("change", update);
-    status.replaceWith(controls, count, list); update();
+    const create = el("a", "Добавить рецепт в демонстрации", "app-link"); create.href = "#/recipes/new";
+    status.replaceWith(create, controls, count, list); update();
   } catch { if (target.isConnected) status.textContent = "Не удалось загрузить рецепты. Попробуйте позже."; }
 }
 
@@ -47,7 +48,28 @@ export async function renderRecipe(target: HTMLElement, id: string, source: Reci
     recipe.ingredients.forEach((i) => ingredients.append(el("li", `${i.name} — ${i.quantity} ${i.unit}`)));
     recipe.steps.forEach((s) => steps.append(el("li", s)));
     const back = el("a", "← К каталогу", "app-link"); back.href = "#/recipes";
-    content.append(back, el("p", recipe.source === "common" ? "Общий каталог" : "Мой рецепт", "recipe-badge"), heading, el("p", `${recipe.category} · ${recipe.minutes} мин · ${recipe.servings} порц.`, "recipe-meta"), el("h3", "Ингредиенты"), ingredients, el("h3", "Приготовление"), steps);
+    content.append(back, el("p", recipe.source === "common" ? "Общий каталог" : "Мой рецепт", "recipe-badge"), heading, el("p", `${recipe.category} · ${recipe.minutes} мин · ${recipe.servings} порц.`, "recipe-meta"));
+    if (recipe.photo?.startsWith("data:image/")) { const image = el("img"); image.src = recipe.photo; image.alt = `Фотография: ${recipe.title}`; image.className = "photo-preview"; content.append(image); }
+    content.append(el("h3", "Ингредиенты"), ingredients, el("h3", "Приготовление"), steps);
+    if (source === demoRecipes) {
+      const actions = el("div", "", "recipe-actions");
+      if (recipe.source === "mine") {
+        const edit = el("a", "Изменить", "app-link"); edit.href = `#/recipes/${encodeURIComponent(recipe.id)}/edit`;
+        const remove = el("button", "Удалить"); remove.type = "button"; remove.className = "secondary";
+        const confirmation = el("div"); confirmation.hidden = true;
+        const yes = el("button", "Да, удалить из демонстрации"); yes.type = "button"; yes.className = "secondary";
+        const no = el("button", "Отмена"); no.type = "button"; no.className = "secondary";
+        remove.addEventListener("click", () => { confirmation.hidden = false; yes.focus(); });
+        no.addEventListener("click", () => { confirmation.hidden = true; remove.focus(); });
+        yes.addEventListener("click", () => { deleteDemoRecipe(recipe.id); location.hash = "#/recipes"; });
+        confirmation.append(el("p", "Удалить этот рецепт из демонстрации?"), yes, no); actions.append(edit, remove, confirmation);
+      } else {
+        const copy = el("button", "Создать личную копию в демонстрации"); copy.type = "button"; copy.className = "secondary";
+        copy.addEventListener("click", () => { const id = crypto.randomUUID(); saveDemoRecipe({ ...recipe, id, source: "mine" }); location.hash = `#/recipes/${encodeURIComponent(id)}/edit`; });
+        actions.append(copy);
+      }
+      content.append(actions);
+    }
     status.replaceWith(content);
   } catch { if (target.isConnected) status.textContent = "Не удалось загрузить рецепт. Попробуйте позже."; }
 }
