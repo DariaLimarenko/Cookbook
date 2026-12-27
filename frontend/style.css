@@ -85,4 +85,9 @@ select:focus-visible { outline: 3px solid #ca7e42; outline-offset: 3px; }
 .pantry-list { padding: 0; list-style: none; }
 .pantry-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; margin: 10px 0; border: 1px solid #e8ebe1; background: white; border-radius: 8px; }
 .pantry-list li > span:first-child { flex: 1 1 180px; }
+.week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-top: 20px; }
+.week-grid h3 { font-size: 15px; border-top: 1px solid #e8ebe1; padding-top: 14px; }
+.week-grid p { font-size: 13px; color: #657260; }
+.meal-form, .meal-entry { display: grid; gap: 8px; margin: 14px 0; }
+.meal-form input, .meal-form select, .meal-entry input { display: block; width: 100%; margin-top: 6px; min-height: 40px; padding: 8px; border: 1px solid #dfe5da; border-radius: 6px; background: white; }
 @media (max-width: 760px) { .layout { display: block; } .intro { display: none; } .content { min-height: 100vh; justify-content: flex-start; padding: 24px 16px; } .mobile-brand { display: block; align-self: flex-start; margin: 0 0 30px 4px; } .auth-card { padding: 30px 24px 22px; } h1 { font-size: 32px; } }
