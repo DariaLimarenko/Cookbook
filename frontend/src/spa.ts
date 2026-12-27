@@ -1,13 +1,14 @@
 import { renderCatalog, renderRecipe } from "./catalog.js";
 import { renderEditor } from "./recipe-editor.js";
 import { renderPantry } from "./pantry.js";
+import { renderIngredientSearch } from "./ingredient-search.js";
 
 type Route = { path: string; label: string; description: string };
 
 const routes: Route[] = [
   { path: "/demo", label: "Обзор", description: "Выберите раздел, чтобы посмотреть подготовленные экраны." },
   { path: "/recipes", label: "Рецепты", description: "Найдите идею для следующего блюда." },
-  { path: "/ingredients", label: "Поиск по продуктам", description: "Поиск по имеющимся продуктам появится здесь." },
+  { path: "/ingredients", label: "Поиск по продуктам", description: "Узнайте, каких продуктов не хватает для блюда." },
   { path: "/pantry", label: "Мои продукты", description: "Добавьте продукты для демонстрации поиска. Нулевое количество означает, что продукта нет." },
   { path: "/menu", label: "Меню", description: "Недельное меню появится здесь." },
   { path: "/shopping", label: "Покупки", description: "Список покупок появится здесь." },
@@ -70,6 +71,7 @@ export function startRouter(): void {
       } else void renderCatalog(content);
     }
     if (path === "/pantry") { const content = node("div"); main.append(content); renderPantry(content); }
+    if (path === "/ingredients") { const content = node("div"); main.append(content); renderIngredientSearch(content); }
     if (!route) main.append(link("Вернуться к обзору", "#/demo", "app-link"));
     document.title = `${route?.label ?? "Страница не найдена"} — Умная кулинарная книга`;
     if (focus) title.focus();

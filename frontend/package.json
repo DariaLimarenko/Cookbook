@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test:auth": "node tests/auth-api.test.mjs"
+    "test:auth": "node tests/auth-api.test.mjs",
+    "test:ingredients": "node tests/ingredient-search.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3"
