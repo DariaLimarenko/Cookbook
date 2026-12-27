@@ -82,4 +82,7 @@ select:focus-visible { outline: 3px solid #ca7e42; outline-offset: 3px; }
 .editor fieldset { min-width: 0; border: 1px solid #dfe5da; border-radius: 8px; padding: 16px; }
 .editor-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; align-items: end; margin-bottom: 14px; }
 .photo-preview { display: block; max-width: min(100%, 360px); max-height: 240px; object-fit: contain; margin: 12px 0; }
+.pantry-list { padding: 0; list-style: none; }
+.pantry-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; margin: 10px 0; border: 1px solid #e8ebe1; background: white; border-radius: 8px; }
+.pantry-list li > span:first-child { flex: 1 1 180px; }
 @media (max-width: 760px) { .layout { display: block; } .intro { display: none; } .content { min-height: 100vh; justify-content: flex-start; padding: 24px 16px; } .mobile-brand { display: block; align-self: flex-start; margin: 0 0 30px 4px; } .auth-card { padding: 30px 24px 22px; } h1 { font-size: 32px; } }
