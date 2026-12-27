@@ -22,7 +22,7 @@ export async function renderMenu(target: HTMLElement): Promise<void> {
   try { recipes = await demoRecipes.list(); } catch { loading.textContent = "Не удалось загрузить рецепты для меню."; return; }
   if (!target.isConnected) return;
   const content = node("div"); loading.replaceWith(content);
-  function render(): void {
+  function render(focusIndex?: number): void {
     content.replaceChildren(); const week = selectedWeek(); const entries = weeks.get(week) ?? [];
     const toolbar = node("div"); toolbar.className = "recipe-actions";
     const prev = button("← Предыдущая неделя"); const next = button("Следующая неделя →");
@@ -41,7 +41,7 @@ export async function renderMenu(target: HTMLElement): Promise<void> {
           const label = node("label", "Порции"); const amount = node("input"); amount.type = "number"; amount.min = "1"; amount.step = "1"; amount.value = String(entry.servings); label.append(amount);
           const feedback = node("p"); feedback.setAttribute("role", "status");
           amount.addEventListener("change", () => { const n = Number(amount.value); if (Number.isSafeInteger(n) && n > 0) { entry.servings = n; revision++; feedback.textContent = "Порции изменены только в демонстрации."; } else { amount.value = String(entry.servings); feedback.textContent = "Укажите целое число порций больше нуля."; } });
-          const remove = button("Убрать блюдо"); remove.addEventListener("click", () => { weeks.set(week, entries.filter((item) => item.id !== entry.id)); revision++; render(); });
+          const remove = button("Убрать блюдо"); remove.addEventListener("click", () => { weeks.set(week, entries.filter((item) => item.id !== entry.id)); revision++; render(day * 3 + ["Завтрак", "Обед", "Ужин"].indexOf(meal)); });
           const cooked = button("Приготовлено"); const confirmation = node("div"); confirmation.hidden = true;
           cooked.addEventListener("click", () => {
             confirmation.hidden = false; confirmation.replaceChildren();
@@ -58,10 +58,11 @@ export async function renderMenu(target: HTMLElement): Promise<void> {
         recipes.forEach((recipe) => { const option = node("option", recipe.title); option.value = recipe.id; select.append(option); }); selectLabel.append(select);
         const portionsLabel = node("label", "Порции нового блюда"); const portions = node("input"); portions.type = "number"; portions.min = "1"; portions.step = "1"; portions.value = "1"; portionsLabel.append(portions);
         const add = node("button", "Добавить блюдо"); add.type = "submit"; add.className = "secondary"; const error = node("p"); error.setAttribute("role", "alert");
-        form.addEventListener("submit", (event) => { event.preventDefault(); const amount = Number(portions.value); if (!select.value || !Number.isSafeInteger(amount) || amount < 1) { error.textContent = "Выберите рецепт и укажите целое число порций больше нуля."; return; } entries.push({ id: crypto.randomUUID(), recipeId: select.value, day, meal, servings: amount }); weeks.set(week, entries); revision++; render(); });
+        form.addEventListener("submit", (event) => { event.preventDefault(); const amount = Number(portions.value); if (!select.value || !Number.isSafeInteger(amount) || amount < 1) { error.textContent = "Выберите рецепт и укажите целое число порций больше нуля."; return; } entries.push({ id: crypto.randomUUID(), recipeId: select.value, day, meal, servings: amount }); weeks.set(week, entries); revision++; render(day * 3 + ["Завтрак", "Обед", "Ужин"].indexOf(meal)); });
         form.append(selectLabel, portionsLabel, add, error); section.append(form); card.append(section);
       }); grid.append(card);
     }); content.append(grid);
+    if (focusIndex !== undefined) content.querySelectorAll<HTMLSelectElement>(".meal-form select")[focusIndex]?.focus();
   }
   render();
 }

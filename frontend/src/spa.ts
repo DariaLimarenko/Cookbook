@@ -3,6 +3,7 @@ import { renderEditor } from "./recipe-editor.js";
 import { renderPantry } from "./pantry.js";
 import { renderIngredientSearch } from "./ingredient-search.js";
 import { renderMenu } from "./menu.js";
+import { renderShopping } from "./shopping.js";
 
 type Route = { path: string; label: string; description: string };
 
@@ -12,7 +13,7 @@ const routes: Route[] = [
   { path: "/ingredients", label: "Поиск по продуктам", description: "Узнайте, каких продуктов не хватает для блюда." },
   { path: "/pantry", label: "Мои продукты", description: "Добавьте продукты для демонстрации поиска. Нулевое количество означает, что продукта нет." },
   { path: "/menu", label: "Меню", description: "Планируйте блюда на неделю в демонстрационном режиме." },
-  { path: "/shopping", label: "Покупки", description: "Список покупок появится здесь." },
+  { path: "/shopping", label: "Покупки", description: "Составьте демонстрационный список по меню и запасам." },
 ];
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
@@ -46,7 +47,15 @@ export function startRouter(): void {
     const onAuth = path === "/auth";
     authLayout!.hidden = !onAuth;
     shell.hidden = onAuth;
-    if (onAuth) { document.title = "Вход — Умная кулинарная книга"; return; }
+    if (onAuth) {
+      document.title = "Вход — Умная кулинарная книга";
+      if (focus) {
+        const account = document.getElementById("account-view");
+        const title = document.getElementById(account && !account.hidden ? "account-title" : "form-title");
+        title?.focus();
+      }
+      return;
+    }
     const editing = /^\/recipes\/([^/]+)\/edit$/.exec(path);
     const creating = path === "/recipes/new";
     const detail = !creating && !editing ? /^\/recipes\/([^/]+)$/.exec(path) : null;
@@ -74,6 +83,7 @@ export function startRouter(): void {
     if (path === "/pantry") { const content = node("div"); main.append(content); renderPantry(content); }
     if (path === "/ingredients") { const content = node("div"); main.append(content); renderIngredientSearch(content); }
     if (path === "/menu") { const content = node("div"); main.append(content); void renderMenu(content); }
+    if (path === "/shopping") { const content = node("div"); main.append(content); void renderShopping(content); }
     if (!route) main.append(link("Вернуться к обзору", "#/demo", "app-link"));
     document.title = `${route?.label ?? "Страница не найдена"} — Умная кулинарная книга`;
     if (focus) title.focus();

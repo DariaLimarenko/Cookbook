@@ -3,6 +3,16 @@ export interface PantryItem { id: string; name: string; quantity: number; unit: 
 const items: PantryItem[] = [];
 export const normalizeName = (name: string): string => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru");
 export function pantryList(): PantryItem[] { return structuredClone(items); }
+export function addDemoPurchase(name: string, quantity: number, unit: Unit): boolean {
+  if (!normalizeName(name) || !Number.isFinite(quantity) || quantity <= 0) return false;
+  const scale: Record<Unit, [string, number]> = { "г": ["масса", 1], "кг": ["масса", 1000], "мл": ["объём", 1], "л": ["объём", 1000], "шт.": ["штуки", 1] };
+  const existing = items.find((item) => normalizeName(item.name) === normalizeName(name));
+  if (existing) {
+    if (scale[existing.unit][0] !== scale[unit][0]) return false;
+    existing.quantity = Number((existing.quantity + quantity * scale[unit][1] / scale[existing.unit][1]).toFixed(3));
+  } else items.push({ id: crypto.randomUUID(), name: name.trim(), quantity, unit });
+  return true;
+}
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTMLElementTagNameMap[K] { const n = document.createElement(tag); n.textContent = text; return n; }
 function btn(text: string): HTMLButtonElement { const b = node("button", text); b.type = "button"; b.className = "secondary"; return b; }
 

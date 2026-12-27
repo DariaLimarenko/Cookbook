@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { calculateShopping } from '../dist/shopping.js';
+const recipe = { id:'r', title:'Тест', category:'Тест', minutes:10, servings:2, source:'common', ingredients:[{name:'Мука',quantity:500,unit:'г'},{name:'Молоко',quantity:0.5,unit:'л'}], steps:['Шаг'] };
+const entries = [{id:'a',recipeId:'r',day:0,meal:'Завтрак',servings:2},{id:'b',recipeId:'r',day:1,meal:'Обед',servings:4}];
+const old = [{id:'manual',name:'Чай',quantity:1,unit:'шт.',manual:true,bought:true},{id:'мука|г',name:'Мука',quantity:1,unit:'г',manual:false,bought:true}];
+const result = calculateShopping(entries, [recipe], [{id:'p',name:'мука',quantity:0.5,unit:'кг'}], old);
+assert.equal(result.items.find(x => x.name === 'Мука').quantity, 1000);
+assert.equal(result.items.find(x => x.name === 'Мука').bought, true);
+assert.equal(result.items.find(x => x.name === 'Молоко').quantity, 1500);
+assert.equal(result.items.find(x => x.name === 'Чай').bought, true);
+assert.equal(calculateShopping(entries, [recipe], [{id:'p',name:'Мука',quantity:2,unit:'л'}], old).warnings.length, 1);
+assert.throws(() => calculateShopping(entries, [], [], []), /Missing recipe/);
+console.log('Проверки демонстрационного списка покупок пройдены.');
