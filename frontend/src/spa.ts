@@ -1,0 +1,60 @@
+type Route = { path: string; label: string; description: string };
+
+const routes: Route[] = [
+  { path: "/demo", label: "Обзор", description: "Выберите раздел, чтобы посмотреть подготовленные экраны." },
+  { path: "/recipes", label: "Рецепты", description: "Каталог рецептов появится здесь." },
+  { path: "/ingredients", label: "Поиск по продуктам", description: "Поиск по имеющимся продуктам появится здесь." },
+  { path: "/pantry", label: "Мои продукты", description: "Список имеющихся продуктов появится здесь." },
+  { path: "/menu", label: "Меню", description: "Недельное меню появится здесь." },
+  { path: "/shopping", label: "Покупки", description: "Список покупок появится здесь." },
+];
+
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
+  const result = document.createElement(tag);
+  if (text) result.textContent = text;
+  if (className) result.className = className;
+  return result;
+}
+
+function link(text: string, href: string, className?: string): HTMLAnchorElement {
+  const result = node("a", text, className); result.href = href; return result;
+}
+
+export function startRouter(): void {
+  const authLayout = document.querySelector<HTMLElement>(".layout");
+  if (!authLayout) throw new Error("Missing app layout");
+  const shell = node("div", undefined, "app-shell");
+  shell.hidden = true;
+  const header = node("header", undefined, "app-header");
+  header.append(link("✳ Умная кулинарная книга", "#/demo", "app-brand"), link("Вход и регистрация", "#/auth", "account-link"));
+  const nav = node("nav", undefined, "app-nav");
+  nav.setAttribute("aria-label", "Разделы приложения");
+  for (const route of routes) nav.append(link(route.label, `#${route.path}`));
+  const main = node("main", undefined, "app-main");
+  main.id = "app-main";
+  shell.append(header, nav, main);
+  document.body.append(shell);
+
+  function render(focus: boolean): void {
+    const path = location.hash.slice(1) || "/auth";
+    const onAuth = path === "/auth";
+    authLayout!.hidden = !onAuth;
+    shell.hidden = onAuth;
+    if (onAuth) { document.title = "Вход — Умная кулинарная книга"; return; }
+    const route = routes.find((entry) => entry.path === path);
+    nav.querySelectorAll("a").forEach((item) => {
+      if (item.getAttribute("href") === `#${path}`) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
+    main.replaceChildren();
+    const notice = node("p", "Демонстрационный режим: данные не связаны с аккаунтом и не сохраняются на сервере.", "demo-banner");
+    const title = node("h1", route?.label ?? "Страница не найдена");
+    title.tabIndex = -1;
+    main.append(notice, title, node("p", route?.description ?? "Проверьте адрес или вернитесь к обзору.", "app-description"));
+    if (!route) main.append(link("Вернуться к обзору", "#/demo", "app-link"));
+    document.title = `${route?.label ?? "Страница не найдена"} — Умная кулинарная книга`;
+    if (focus) title.focus();
+  }
+  window.addEventListener("hashchange", () => render(true));
+  render(false);
+}

@@ -1,4 +1,5 @@
 import { ApiError, authenticate, currentUser, record, signOut, type User } from "./auth-api.js";
+import { startRouter } from "./spa.js";
 
 type Mode = "login" | "register";
 type Field = "name" | "email" | "password" | "confirm";
@@ -152,3 +153,4 @@ async function restoreSession(): Promise<void> {
 }
 
 void restoreSession();
+startRouter();
