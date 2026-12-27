@@ -3,16 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Умная кулинарная книга</title>
+  <title>Вход — Умная кулинарная книга</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/style.css">
   <script type="module" src="/static/dist/main.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Умная кулинарная книга</h1>
-    <p>Приложение находится на этапе разработки.</p>
-    <p id="status" role="status">Проверяем соединение с сервером…</p>
-  </main>
+  <div class="layout">
+    <aside class="intro" aria-label="О проекте">
+      <a class="brand" href="/" aria-label="Умная кулинарная книга — на главную"><span aria-hidden="true">✳</span> умная кулинарная книга</a>
+      <div class="intro-content">
+        <span class="eyebrow">ВАШИ ИДЕИ НА КАЖДЫЙ ДЕНЬ</span>
+        <p class="intro-heading">Готовить проще,<br><em>когда всё под рукой.</em></p>
+        <p>Рецепты, планы и списки покупок — в одном уютном месте.</p>
+        <div class="illustration" aria-hidden="true"><span class="plate">✳</span><span class="leaf leaf-one">✦</span><span class="leaf leaf-two">✽</span></div>
+      </div>
+      <p class="intro-footer">С заботой о ваших кулинарных планах <span aria-hidden="true">✳</span></p>
+    </aside>
+    <main class="content">
+      <div class="mobile-brand" aria-hidden="true">✳ &nbsp; умная кулинарная книга</div>
+      <div class="auth-card">
+        <div class="card-top"><span class="eyebrow">ВАШЕ КУЛИНАРНОЕ ПРОСТРАНСТВО</span><span class="card-icon" aria-hidden="true">✳</span></div>
+        <p id="session-loading" role="status">Проверяем состояние сессии…</p>
+        <div id="auth-view" hidden>
+          <h1 id="form-title" tabindex="-1">Рады вас видеть</h1>
+          <p class="subtitle" id="form-description">Войдите, чтобы продолжить готовить с удовольствием.</p>
+          <nav class="switcher" aria-label="Выбор формы">
+            <button type="button" class="switch active" id="show-login" aria-current="page">Вход</button>
+            <button type="button" class="switch" id="show-register">Регистрация</button>
+          </nav>
+          <p class="notice">Аккаунты пока в разработке. Формы готовы к проверке, серверная часть ещё не подключена.</p>
+          <form id="auth-form" novalidate>
+            <div class="field" id="name-field" hidden>
+              <label for="name">Имя</label>
+              <input id="name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="name-error">
+              <span class="error" id="name-error"></span>
+            </div>
+            <div class="field">
+              <label for="email">Электронная почта</label>
+              <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com" aria-describedby="email-error" required>
+              <span class="error" id="email-error"></span>
+            </div>
+            <div class="field">
+              <label for="password">Пароль</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-hint password-error" required>
+              <span class="hint" id="password-hint" hidden>От 12 до 128 символов — предварительное правило.</span>
+              <span class="error" id="password-error"></span>
+            </div>
+            <div class="field" id="confirm-field" hidden>
+              <label for="confirm">Повторите пароль</label>
+              <input id="confirm" name="confirm" type="password" autocomplete="new-password" aria-describedby="confirm-error">
+              <span class="error" id="confirm-error"></span>
+            </div>
+            <p id="form-message" class="form-message" role="alert" hidden></p>
+            <button class="primary" id="submit-button" type="submit">Войти <span aria-hidden="true">↗</span></button>
+          </form>
+          <p class="switch-hint"><span id="switch-hint-text">Ещё нет аккаунта?</span> <button type="button" class="text-button" id="switch-bottom">Зарегистрироваться</button></p>
+        </div>
+        <section id="account-view" hidden aria-labelledby="account-title">
+          <h1 id="account-title" tabindex="-1">Вы вошли</h1>
+          <p class="subtitle">Здравствуйте, <span id="account-name"></span>!</p>
+          <p id="account-message" class="form-message" role="alert" hidden></p>
+          <button type="button" class="primary" id="logout-button">Выйти <span aria-hidden="true">↗</span></button>
+        </section>
+        <div class="card-footer"><span aria-hidden="true">✳</span> Хорошая еда начинается с идеи</div>
+      </div>
+      <p class="page-footer">УЧЕБНЫЙ ПРОЕКТ &nbsp;·&nbsp; СДЕЛАНО С ЛЮБОВЬЮ К ЕДЕ</p>
+    </main>
+  </div>
 </body>
 </html>
