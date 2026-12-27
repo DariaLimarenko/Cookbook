@@ -8,10 +8,11 @@ export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function request(path: string, options: RequestInit = {}): Promise<unknown> {
+async function request(path: string, options: RequestInit = {}, expected = 200): Promise<unknown> {
   const response = await fetch(path, { ...options, credentials: "same-origin", cache: "no-store" });
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, data);
+  if (response.status !== expected) throw new Error("Unexpected success status");
   return data;
 }
 
@@ -33,10 +34,10 @@ export async function currentUser(): Promise<User | null> {
 
 export async function authenticate(mode: "login" | "register", payload: { email: string; password: string; name?: string }): Promise<User> {
   const token = await csrf();
-  return parseUser(await request(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(payload) }));
+  return parseUser(await request(`/api/auth/${mode}`, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: JSON.stringify(payload) }, mode === "register" ? 201 : 200));
 }
 
 export async function signOut(): Promise<void> {
   const token = await csrf();
-  await request("/api/auth/logout", { method: "POST", headers: { "X-CSRF-Token": token } });
+  await request("/api/auth/logout", { method: "POST", headers: { "X-CSRF-Token": token } }, 204);
 }

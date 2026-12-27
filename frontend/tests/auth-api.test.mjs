@@ -8,6 +8,7 @@ globalThis.fetch = async (path, options) => {
   calls.push({ path, options });
   if (path.endsWith('/csrf')) return json({ csrfToken: 'test-token' });
   if (path.endsWith('/logout')) return new Response(null, { status: 204 });
+  if (path.endsWith('/register')) return json({ user }, 201);
   return json({ user });
 };
 assert.deepEqual(await currentUser(), user);
@@ -25,4 +26,7 @@ globalThis.fetch = async () => new Response('{broken', { status: 200 });
 await assert.rejects(currentUser(), /Invalid user response/);
 globalThis.fetch = async () => { throw new TypeError('network'); };
 await assert.rejects(currentUser(), TypeError);
+globalThis.fetch = async (path) => path.endsWith('/csrf') ? json({ csrfToken: 'test-token' }) : json({ user }, 200);
+await assert.rejects(authenticate('register', { name: 'Анна', email: user.email, password: 'test-password' }), /Unexpected success status/);
+await assert.rejects(signOut(), /Unexpected success status/);
 console.log('Проверки клиента API аккаунтов пройдены.');
