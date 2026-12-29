@@ -1,4 +1,5 @@
 import { deleteDemoRecipe, demoRecipes, saveDemoRecipe, type Recipe, type RecipeSource } from "./recipes.js";
+import { navigate } from "./navigation.js";
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = ""): HTMLElementTagNameMap[K] {
   const item = document.createElement(tag); item.textContent = text; item.className = className; return item;
@@ -61,11 +62,11 @@ export async function renderRecipe(target: HTMLElement, id: string, source: Reci
         const no = el("button", "Отмена"); no.type = "button"; no.className = "secondary";
         remove.addEventListener("click", () => { confirmation.hidden = false; yes.focus(); });
         no.addEventListener("click", () => { confirmation.hidden = true; remove.focus(); });
-        yes.addEventListener("click", () => { deleteDemoRecipe(recipe.id); location.hash = "#/recipes"; });
+        yes.addEventListener("click", () => { deleteDemoRecipe(recipe.id); navigate("#/recipes"); });
         confirmation.append(el("p", "Удалить этот рецепт из демонстрации?"), yes, no); actions.append(edit, remove, confirmation);
       } else {
         const copy = el("button", "Создать личную копию в демонстрации"); copy.type = "button"; copy.className = "secondary";
-        copy.addEventListener("click", () => { const id = crypto.randomUUID(); saveDemoRecipe({ ...recipe, id, source: "mine" }); location.hash = `#/recipes/${encodeURIComponent(id)}/edit`; });
+        copy.addEventListener("click", () => { const id = crypto.randomUUID(); saveDemoRecipe({ ...recipe, id, source: "mine" }); navigate(`#/recipes/${encodeURIComponent(id)}/edit`); });
         actions.append(copy);
       }
       content.append(actions);

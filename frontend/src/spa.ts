@@ -4,6 +4,7 @@ import { renderPantry } from "./pantry.js";
 import { renderIngredientSearch } from "./ingredient-search.js";
 import { renderMenu } from "./menu.js";
 import { renderShopping } from "./shopping.js";
+import { installNavigation } from "./navigation.js";
 
 type Route = { path: string; label: string; description: string };
 
@@ -88,6 +89,6 @@ export function startRouter(): void {
     document.title = `${route?.label ?? "Страница не найдена"} — Умная кулинарная книга`;
     if (focus) title.focus();
   }
-  window.addEventListener("hashchange", () => render(true));
+  installNavigation(() => render(true));
   render(false);
 }

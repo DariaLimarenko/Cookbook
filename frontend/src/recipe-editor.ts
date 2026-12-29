@@ -1,4 +1,5 @@
 import { demoRecipes, saveDemoRecipe, type Ingredient, type Recipe, type Unit } from "./recipes.js";
+import { navigate, trackUnsaved } from "./navigation.js";
 
 const units: Unit[] = ["г", "кг", "мл", "л", "шт."];
 function item<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTMLElementTagNameMap[K] { const n = document.createElement(tag); n.textContent = text; return n; }
@@ -72,6 +73,12 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
   const message = item("p"); message.className = "form-message"; message.hidden = true; message.setAttribute("role", "alert");
   const submit = item("button", "Сохранить в демонстрации"); submit.type = "submit"; submit.className = "primary";
   form.append(message, submit);
+  function snapshot(): string {
+    const values = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input:not([type=file]), textarea, select"), (input) => input.value);
+    return JSON.stringify([values, photoData ?? null]);
+  }
+  const original = snapshot();
+  const stopTracking = trackUnsaved(() => photoReading || photoInvalid || snapshot() !== original);
   let errorNumber = 0;
   function showFieldError(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
     let error = input.parentElement?.querySelector<HTMLElement>(".field-error");
@@ -102,7 +109,7 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
       return { name: inputs[0].value.trim(), quantity: Number(inputs[1].value), unit: select.value as Unit };
     });
     const newRecipe: Recipe = { id: recipe?.id ?? crypto.randomUUID(), title: title.input.value.trim(), category: category.input.value.trim(), servings: Number(servings.input.value), minutes: Number(minutes.input.value), source: "mine", ingredients: parsed, steps: Array.from(stepRows.querySelectorAll("textarea")).map((s) => s.value.trim()), photo: photoData };
-    try { saveDemoRecipe(newRecipe); location.hash = `#/recipes/${encodeURIComponent(newRecipe.id)}`; }
+    try { saveDemoRecipe(newRecipe); stopTracking(); navigate(`#/recipes/${encodeURIComponent(newRecipe.id)}`); }
     catch { message.textContent = "Проверьте данные рецепта и попробуйте ещё раз."; message.hidden = false; }
   });
   status.replaceWith(form);
