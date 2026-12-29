@@ -7,8 +7,27 @@ export function availability(ingredient: Ingredient, items: PantryItem[]): strin
   if (!found || found.quantity === 0) return `Не хватает: ${ingredient.name} — ${ingredient.quantity} ${ingredient.unit}`;
   const [dimension, scale] = dimensions[ingredient.unit]; const [stockDimension, stockScale] = dimensions[found.unit];
   if (dimension !== stockDimension) return `Проверьте количество: ${ingredient.name} — несовместимые единицы (${found.unit} и ${ingredient.unit}).`;
-  const missing = (ingredient.quantity * scale - found.quantity * stockScale) / scale;
-  return missing > 1e-9 ? `Не хватает: ${ingredient.name} — ${Number(missing.toFixed(3))} ${ingredient.unit}` : `Достаточно: ${ingredient.name}`;
+  const needed = ingredient.quantity * scale; const available = found.quantity * stockScale;
+  const difference = needed - available;
+  const tolerance = Number.EPSILON * 8 * Math.max(Math.abs(needed), Math.abs(available));
+  if (difference <= tolerance) return `Достаточно: ${ingredient.name}`;
+  const missing = difference / scale;
+  const displayed = Number(missing.toFixed(3));
+  return `Не хватает: ${ingredient.name} — ${displayed === 0 ? "менее 0,001" : displayed} ${ingredient.unit}`;
+}
+
+// Одинаковые продукты в совместимых единицах нужно сравнивать с запасом суммарно.
+export function recipeAvailability(ingredients: Ingredient[], items: PantryItem[]): string[] {
+  const groups = new Map<string, Ingredient>();
+  for (const ingredient of ingredients) {
+    const [dimension, scale] = dimensions[ingredient.unit];
+    const base: Unit = dimension === "масса" ? "г" : dimension === "объём" ? "мл" : "шт.";
+    const key = `${normalizeName(ingredient.name)}|${dimension}`;
+    const existing = groups.get(key);
+    if (existing) existing.quantity += ingredient.quantity * scale;
+    else groups.set(key, { name: ingredient.name, quantity: ingredient.quantity * scale, unit: base });
+  }
+  return Array.from(groups.values(), (ingredient) => availability(ingredient, items));
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTMLElementTagNameMap[K] { const n = document.createElement(tag); n.textContent = text; return n; }
 export function renderIngredientSearch(target: HTMLElement): void {
@@ -29,14 +48,15 @@ export function renderIngredientSearch(target: HTMLElement): void {
       if (!current.some((item) => item.quantity > 0)) { results.replaceChildren(node("p", "Добавьте хотя бы один имеющийся продукт с количеством больше нуля.")); return; }
       const recipes = await demoRecipes.list();
       if (!results.isConnected) return;
-      const matches = recipes.filter((recipe) => recipe.ingredients.some((ingredient) => current.some((item) => item.quantity > 0 && normalizeName(item.name) === normalizeName(ingredient.name)))).map((recipe: Recipe) => ({ recipe, checks: recipe.ingredients.map((ingredient) => availability(ingredient, current)) }));
+      const matches = recipes.filter((recipe) => recipe.ingredients.some((ingredient) => current.some((item) => item.quantity > 0 && normalizeName(item.name) === normalizeName(ingredient.name)))).map((recipe: Recipe) => ({ recipe, checks: recipeAvailability(recipe.ingredients, current) }));
       matches.sort((a, b) => a.checks.filter((c) => !c.startsWith("Достаточно:")).length - b.checks.filter((c) => !c.startsWith("Достаточно:")).length);
       results.replaceChildren();
       if (!matches.length) results.append(node("p", "Рецептов с этими продуктами не найдено."));
       matches.forEach(({ recipe, checks }) => {
         const card = node("article"); card.className = "recipe-card"; const heading = node("h2"); const recipeLink = node("a", recipe.title); recipeLink.href = `#/recipes/${encodeURIComponent(recipe.id)}`; heading.append(recipeLink);
         const list = node("ul"); checks.forEach((check) => list.append(node("li", check)));
-        card.append(heading, node("p", checks.every((check) => check.startsWith("Достаточно:")) ? "Всего достаточно" : "Проверьте недостающие продукты"), list); results.append(card);
+        const origin = node("p", recipe.source === "common" ? "Общий каталог" : "Мой рецепт"); origin.className = "recipe-badge";
+        card.append(origin, heading, node("p", checks.every((check) => check.startsWith("Достаточно:")) ? "Всего достаточно" : "Проверьте недостающие продукты"), list); results.append(card);
       });
     } catch { results.replaceChildren(node("p", "Не удалось выполнить поиск. Попробуйте позже.")); }
     finally { run.disabled = false; }

@@ -1,5 +1,5 @@
 import { demoRecipes, type Recipe } from "./recipes.js";
-import { availability } from "./ingredient-search.js";
+import { recipeAvailability } from "./ingredient-search.js";
 import { pantryList } from "./pantry.js";
 
 export type Meal = "Завтрак" | "Обед" | "Ужин";
@@ -46,19 +46,19 @@ export async function renderMenu(target: HTMLElement): Promise<void> {
           cooked.addEventListener("click", () => {
             confirmation.hidden = false; confirmation.replaceChildren();
             confirmation.append(node("p", recipe ? `Ингредиенты для ${entry.servings} порц.: ${recipe.ingredients.map((i) => `${i.name} — ${Number((i.quantity * entry.servings / recipe.servings).toFixed(3))} ${i.unit}`).join(", ")}` : "Ингредиенты недоступны."));
-            if (recipe) { const checks = node("ul"); recipe.ingredients.forEach((ingredient) => checks.append(node("li", availability({ ...ingredient, quantity: ingredient.quantity * entry.servings / recipe.servings }, pantryList())))); confirmation.append(checks); }
+            if (recipe) { const checks = node("ul"); recipeAvailability(recipe.ingredients.map((ingredient) => ({ ...ingredient, quantity: ingredient.quantity * entry.servings / recipe.servings })), pantryList()).forEach((check) => checks.append(node("li", check))); confirmation.append(checks); }
             const confirm = button("Подтвердить просмотр"); confirm.addEventListener("click", () => { confirmation.replaceChildren(node("p", "Демонстрация: запасы не изменены. Списание будет доступно после подключения сервера.")); cooked.disabled = true; });
             confirmation.append(node("p", "Подтверждение не изменит запасы: сервер ещё не подключён."), confirm); confirm.focus();
           });
           row.append(label, feedback, remove, cooked, confirmation); section.append(row);
         });
-        const form = node("form"); form.className = "meal-form";
+        const form = node("form"); form.className = "meal-form"; form.noValidate = true;
         const selectLabel = node("label", `Рецепт: ${dayLabel}, ${meal.toLowerCase()}`); const select = node("select");
         const empty = node("option", "Выберите рецепт"); empty.value = ""; select.append(empty);
         recipes.forEach((recipe) => { const option = node("option", recipe.title); option.value = recipe.id; select.append(option); }); selectLabel.append(select);
         const portionsLabel = node("label", "Порции нового блюда"); const portions = node("input"); portions.type = "number"; portions.min = "1"; portions.step = "1"; portions.value = "1"; portionsLabel.append(portions);
         const add = node("button", "Добавить блюдо"); add.type = "submit"; add.className = "secondary"; const error = node("p"); error.setAttribute("role", "alert");
-        form.addEventListener("submit", (event) => { event.preventDefault(); const amount = Number(portions.value); if (!select.value || !Number.isSafeInteger(amount) || amount < 1) { error.textContent = "Выберите рецепт и укажите целое число порций больше нуля."; return; } entries.push({ id: crypto.randomUUID(), recipeId: select.value, day, meal, servings: amount }); weeks.set(week, entries); revision++; render(day * 3 + ["Завтрак", "Обед", "Ужин"].indexOf(meal)); });
+        form.addEventListener("submit", (event) => { event.preventDefault(); const amount = Number(portions.value); if (!select.value || !Number.isSafeInteger(amount) || amount < 1) { error.textContent = "Выберите рецепт и укажите целое число порций больше нуля."; (!select.value ? select : portions).focus(); return; } entries.push({ id: crypto.randomUUID(), recipeId: select.value, day, meal, servings: amount }); weeks.set(week, entries); revision++; render(day * 3 + ["Завтрак", "Обед", "Ужин"].indexOf(meal)); });
         form.append(selectLabel, portionsLabel, add, error); section.append(form); card.append(section);
       }); grid.append(card);
     }); content.append(grid);

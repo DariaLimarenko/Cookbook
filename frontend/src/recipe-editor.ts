@@ -44,21 +44,59 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
   const photo = field("Фотография (необязательно, только локальный просмотр)", "file"); photo.input.accept = "image/png,image/jpeg,image/webp";
   const preview = document.createElement("img"); preview.className = "photo-preview"; preview.alt = "Предварительный просмотр фотографии рецепта"; preview.hidden = !recipe?.photo;
   let photoData = recipe?.photo;
+  let photoReading = false;
+  let photoInvalid = false;
+  let photoReadId = 0;
   if (photoData) preview.src = photoData;
   const photoStatus = item("p"); photoStatus.setAttribute("role", "status");
   photo.input.addEventListener("change", () => {
-    const selected = photo.input.files?.[0]; if (!selected) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(selected.type) || selected.size > 2 * 1024 * 1024) { photoStatus.textContent = "Выберите PNG, JPEG или WebP размером до 2 МБ."; photo.input.value = ""; return; }
-    const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") { photoData = reader.result; preview.src = reader.result; preview.hidden = false; photoStatus.textContent = "Фото доступно только до обновления страницы."; } }; reader.readAsDataURL(selected);
+    const readId = ++photoReadId;
+    const selected = photo.input.files?.[0]; if (!selected) { photoReading = false; photoStatus.textContent = "Фотография не выбрана."; return; }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(selected.type) || selected.size > 2 * 1024 * 1024) { photoInvalid = true; photoReading = false; photoStatus.textContent = "Выберите PNG, JPEG или WebP размером до 2 МБ либо уберите фотографию."; photo.input.value = ""; return; }
+    photoInvalid = false; photoReading = true; photoStatus.textContent = "Подготавливаем фото…";
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (readId !== photoReadId) return;
+      if (typeof reader.result !== "string") { photoReading = false; photoInvalid = true; photoStatus.textContent = "Не удалось прочитать фото. Выберите его снова или уберите фотографию."; return; }
+      const data = reader.result;
+      preview.onload = () => { if (readId !== photoReadId) return; photoReading = false; photoData = data; preview.hidden = false; photoStatus.textContent = "Фото доступно только до обновления страницы."; };
+      preview.onerror = () => { if (readId !== photoReadId) return; photoReading = false; photoInvalid = true; preview.hidden = true; photoStatus.textContent = "Файл не является подходящим изображением. Выберите другой или уберите фотографию."; };
+      preview.src = data;
+    };
+    reader.onerror = () => { if (readId !== photoReadId) return; photoReading = false; photoInvalid = true; photoStatus.textContent = "Не удалось прочитать фото. Выберите его снова или уберите фотографию."; };
+    reader.readAsDataURL(selected);
   });
-  form.append(photo.label, preview, photoStatus);
+  const removePhoto = button("Убрать фотографию");
+  removePhoto.addEventListener("click", () => { photoReadId++; photoReading = false; photoInvalid = false; photoData = undefined; photo.input.value = ""; preview.hidden = true; preview.removeAttribute("src"); photoStatus.textContent = "Фотография убрана из демонстрации."; });
+  form.append(photo.label, preview, photoStatus, removePhoto);
   const message = item("p"); message.className = "form-message"; message.hidden = true; message.setAttribute("role", "alert");
   const submit = item("button", "Сохранить в демонстрации"); submit.type = "submit"; submit.className = "primary";
   form.append(message, submit);
+  let errorNumber = 0;
+  function showFieldError(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+    let error = input.parentElement?.querySelector<HTMLElement>(".field-error");
+    if (!error && text) { error = item("span"); error.className = "error field-error"; error.id = `recipe-field-error-${++errorNumber}`; input.parentElement?.append(error); }
+    if (!error) return;
+    error.textContent = text;
+    if (text) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", error.id); }
+    else { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+  }
+  form.addEventListener("input", (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) showFieldError(input, "");
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const bad = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=file]), textarea")).find((input) => !input.checkValidity() || (input.required && !input.value.trim()));
-    if (bad || !rows.children.length || !stepRows.children.length) { message.textContent = "Заполните все поля, укажите положительные количества, хотя бы один ингредиент и один шаг."; message.hidden = false; bad?.focus(); return; }
+    if (photoReading || photoInvalid) { message.textContent = photoReading ? "Подождите, пока подготовится фотография." : "Исправьте ошибку фотографии или уберите её."; message.hidden = false; photo.input.focus(); return; }
+    const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=file]), textarea"));
+    let bad: HTMLInputElement | HTMLTextAreaElement | undefined;
+    fields.forEach((input) => {
+      const empty = input.required && !input.value.trim();
+      const invalid = empty || !input.checkValidity();
+      showFieldError(input, empty ? "Заполните это поле." : invalid ? "Проверьте значение и допустимый диапазон." : "");
+      if (invalid && !bad) bad = input;
+    });
+    if (bad || !rows.children.length || !stepRows.children.length) { message.textContent = "Проверьте отмеченные поля. Нужен хотя бы один ингредиент и один шаг."; message.hidden = false; (bad ?? (!rows.children.length ? addIngredient : addStep)).focus(); return; }
     const parsed: Ingredient[] = Array.from(rows.children).map((row) => {
       const inputs = row.querySelectorAll("input"); const select = row.querySelector("select")!;
       return { name: inputs[0].value.trim(), quantity: Number(inputs[1].value), unit: select.value as Unit };

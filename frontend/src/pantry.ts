@@ -9,7 +9,9 @@ export function addDemoPurchase(name: string, quantity: number, unit: Unit): boo
   const existing = items.find((item) => normalizeName(item.name) === normalizeName(name));
   if (existing) {
     if (scale[existing.unit][0] !== scale[unit][0]) return false;
-    existing.quantity = Number((existing.quantity + quantity * scale[unit][1] / scale[existing.unit][1]).toFixed(3));
+    const updated = Number((existing.quantity + quantity * scale[unit][1] / scale[existing.unit][1]).toPrecision(15));
+    if (!Number.isFinite(updated) || updated <= existing.quantity) return false;
+    existing.quantity = updated;
   } else items.push({ id: crypto.randomUUID(), name: name.trim(), quantity, unit });
   return true;
 }
