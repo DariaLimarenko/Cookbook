@@ -15,6 +15,8 @@ const tiny = { ...recipe, ingredients: [{name:'Специя',quantity:0.0001,uni
 assert.equal(calculateShopping([entries[0]], [tiny], [], []).items[0].quantity, 0.001);
 const decimal = { ...recipe, ingredients: [{name:'Мука',quantity:0.1,unit:'г'},{name:'Мука',quantity:0.2,unit:'г'}] };
 assert.equal(calculateShopping([entries[0]], [decimal], [{id:'p',name:'Мука',quantity:0.3,unit:'г'}], []).items.length, 0);
+const huge = { ...recipe, ingredients: [{name:'Мука',quantity:1e308,unit:'кг'}] };
+assert.throws(() => calculateShopping([entries[0]], [huge], [], []), /Quantity exceeds/);
 assert.equal(addDemoPurchase('Мука', 1, 'кг'), true);
 assert.equal(addDemoPurchase('Мука', 0.1, 'г'), true);
 assert.equal(pantryList()[0].quantity, 1.0001);

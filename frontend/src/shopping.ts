@@ -21,6 +21,7 @@ export function calculateShopping(entries: MenuEntry[], recipes: Recipe[], pantr
       const [unit, scale] = dimensions[ingredient.unit]; const key = `${normalizeName(ingredient.name)}|${unit}`;
       const existing = grouped.get(key) ?? { id: key, name: ingredient.name, quantity: 0, unit, manual: false, bought: false };
       existing.quantity += ingredient.quantity * scale * entry.servings / recipe.servings; grouped.set(key, existing);
+      if (!Number.isFinite(existing.quantity)) throw new Error("Quantity exceeds calculation range");
     }
   }
   for (const [key, item] of grouped) {
@@ -29,6 +30,7 @@ export function calculateShopping(entries: MenuEntry[], recipes: Recipe[], pantr
       const [unit, scale] = dimensions[stock.unit];
       if (unit === item.unit) {
         const available = stock.quantity * scale;
+        if (!Number.isFinite(available)) throw new Error("Quantity exceeds calculation range");
         const difference = item.quantity - available;
         const tolerance = Number.EPSILON * 8 * Math.max(Math.abs(item.quantity), Math.abs(available));
         item.quantity = difference <= tolerance ? 0 : difference;
@@ -65,7 +67,7 @@ export async function renderShopping(target: HTMLElement): Promise<void> {
       try {
         const result = calculateShopping(menuEntries(week), recipes, pantryList(), entries);
         lists.set(week, result.items); snapshots.set(week, snapshot()); calculationWarnings.set(week, result.warnings); render("update");
-      } catch { confirmation.append(node("p", "Не удалось пересчитать: один из рецептов недоступен. Текущий список сохранён.")); }
+      } catch { confirmation.append(node("p", "Не удалось пересчитать список. Проверьте рецепты и количества; текущий список сохранён.")); }
     });
     confirmation.append(node("p", "Рассчитанные количества будут заменены новым расчётом. Добавленные вручную позиции останутся."), yes, no); wrapper.append(update, confirmation);
     const form = node("form"); form.className = "editor"; form.noValidate = true; const nameLabel = node("label", "Название продукта"); const name = node("input"); name.maxLength = 100; name.required = true; nameLabel.append(name);

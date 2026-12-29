@@ -12,4 +12,6 @@ const repeated = [{name:'Мука',quantity:300,unit:'г'},{name:'  мука ',q
 assert.match(recipeAvailability(repeated, [{id:'1',name:'Мука',quantity:500,unit:'г'}])[0], /100 г/);
 assert.equal(recipeAvailability(repeated, [{id:'1',name:'Мука',quantity:500,unit:'г'}]).length, 1);
 assert.match(recipeAvailability([{name:'Мука',quantity:0.1,unit:'г'},{name:'Мука',quantity:0.2,unit:'г'}], [{id:'1',name:'Мука',quantity:0.3,unit:'г'}])[0], /^Достаточно/);
+assert.match(availability({name:'Мука',quantity:1e308,unit:'кг'}, [{id:'1',name:'Мука',quantity:1,unit:'г'}]), /слишком велико/);
+assert.match(availability({name:'Мука',quantity:1e308,unit:'кг'}, []), /слишком велико/);
 console.log('Проверки демонстрационного расчёта пройдены.');

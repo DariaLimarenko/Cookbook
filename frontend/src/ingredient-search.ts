@@ -3,11 +3,15 @@ import { normalizeName, pantryList, type PantryItem } from "./pantry.js";
 
 const dimensions: Record<Unit, [string, number]> = { "г": ["масса", 1], "кг": ["масса", 1000], "мл": ["объём", 1], "л": ["объём", 1000], "шт.": ["штуки", 1] };
 export function availability(ingredient: Ingredient, items: PantryItem[]): string {
+  const [dimension, scale] = dimensions[ingredient.unit];
+  const needed = ingredient.quantity * scale;
+  if (!Number.isFinite(needed)) return `Проверьте количество: ${ingredient.name} — значение слишком велико для расчёта.`;
   const found = items.find((item) => normalizeName(item.name) === normalizeName(ingredient.name));
   if (!found || found.quantity === 0) return `Не хватает: ${ingredient.name} — ${ingredient.quantity} ${ingredient.unit}`;
-  const [dimension, scale] = dimensions[ingredient.unit]; const [stockDimension, stockScale] = dimensions[found.unit];
+  const [stockDimension, stockScale] = dimensions[found.unit];
   if (dimension !== stockDimension) return `Проверьте количество: ${ingredient.name} — несовместимые единицы (${found.unit} и ${ingredient.unit}).`;
-  const needed = ingredient.quantity * scale; const available = found.quantity * stockScale;
+  const available = found.quantity * stockScale;
+  if (!Number.isFinite(available)) return `Проверьте количество: ${ingredient.name} — значение слишком велико для расчёта.`;
   const difference = needed - available;
   const tolerance = Number.EPSILON * 8 * Math.max(Math.abs(needed), Math.abs(available));
   if (difference <= tolerance) return `Достаточно: ${ingredient.name}`;

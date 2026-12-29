@@ -45,7 +45,7 @@ export async function renderMenu(target: HTMLElement): Promise<void> {
           const cooked = button("Приготовлено"); const confirmation = node("div"); confirmation.hidden = true;
           cooked.addEventListener("click", () => {
             confirmation.hidden = false; confirmation.replaceChildren();
-            confirmation.append(node("p", recipe ? `Ингредиенты для ${entry.servings} порц.: ${recipe.ingredients.map((i) => `${i.name} — ${Number((i.quantity * entry.servings / recipe.servings).toFixed(3))} ${i.unit}`).join(", ")}` : "Ингредиенты недоступны."));
+            confirmation.append(node("p", recipe ? `Ингредиенты для ${entry.servings} порц.: ${recipe.ingredients.map((i) => { const quantity = i.quantity * entry.servings / recipe.servings; const rounded = Number.isFinite(quantity) ? Number(quantity.toFixed(3)) : null; return `${i.name} — ${rounded === null ? "слишком большое количество" : quantity > 0 && rounded === 0 ? "менее 0,001" : rounded} ${i.unit}`; }).join(", ")}` : "Ингредиенты недоступны."));
             if (recipe) { const checks = node("ul"); recipeAvailability(recipe.ingredients.map((ingredient) => ({ ...ingredient, quantity: ingredient.quantity * entry.servings / recipe.servings })), pantryList()).forEach((check) => checks.append(node("li", check))); confirmation.append(checks); }
             const confirm = button("Подтвердить просмотр"); confirm.addEventListener("click", () => { confirmation.replaceChildren(node("p", "Демонстрация: запасы не изменены. Списание будет доступно после подключения сервера.")); cooked.disabled = true; });
             confirmation.append(node("p", "Подтверждение не изменит запасы: сервер ещё не подключён."), confirm); confirm.focus();
