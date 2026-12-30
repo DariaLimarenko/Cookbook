@@ -15,7 +15,7 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
   catch { status.textContent = "Не удалось загрузить рецепт."; return; }
   if (!target.isConnected) return;
   if (id && (!recipe || recipe.source !== "mine")) { status.textContent = "Личный рецепт не найден или недоступен для изменения."; return; }
-  const form = item("form"); form.className = "editor recipe-editor"; form.noValidate = true;
+  const form = item("form"); form.className = "editor recipe-editor"; form.id = "recipe-editor-form"; form.noValidate = true;
   const title = field("Название", "text", recipe?.title); title.input.required = true; title.input.maxLength = 100;
   const category = field("Категория", "text", recipe?.category); category.input.required = true; category.input.maxLength = 100;
   const servings = field("Количество порций", "number", String(recipe?.servings ?? 1)); servings.input.required = true; servings.input.min = "1"; servings.input.step = "1";
@@ -74,8 +74,8 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
   function clearPhotoError(): void {
     if (message.textContent === "Исправьте ошибку фотографии или уберите её." || message.textContent === "Подождите, пока подготовится фотография.") { message.textContent = ""; message.hidden = true; }
   }
-  const submit = item("button", "Сохранить в демонстрации"); submit.type = "submit"; submit.className = "primary";
-  form.append(message, submit);
+  const submit = item("button", "Сохранить в демонстрации"); submit.type = "submit"; submit.className = "primary"; submit.setAttribute("form", form.id);
+  form.append(message);
   function snapshot(): string {
     const values = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input:not([type=file]), textarea, select"), (input) => input.value);
     return JSON.stringify([values, photoData ?? null]);
@@ -115,5 +115,11 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
     try { saveDemoRecipe(newRecipe); stopTracking(); navigate(`#/recipes/${encodeURIComponent(newRecipe.id)}`); }
     catch { message.textContent = "Проверьте данные рецепта и попробуйте ещё раз."; message.hidden = false; }
   });
-  status.replaceWith(form);
+  const layout = item("div"); layout.className = "recipe-editor-layout";
+  const sidebar = item("aside"); sidebar.className = "recipe-editor-sidebar"; sidebar.setAttribute("aria-labelledby", "recipe-sidebar-title");
+  const sidebarTitle = item("h2", "Ваш рецепт"); sidebarTitle.id = "recipe-sidebar-title";
+  const hint = item("p", "Фотография необязательна. Рецепт сохраняется только в демонстрации до обновления страницы."); hint.className = "app-description";
+  const cancel = item("a", "Отмена"); cancel.href = id ? `#/recipes/${encodeURIComponent(id)}` : "#/mine"; cancel.className = "secondary link-button";
+  const actions = item("div"); actions.className = "recipe-editor-actions"; actions.append(submit, cancel);
+  sidebar.append(sidebarTitle, hint, actions); layout.append(form, sidebar); status.replaceWith(layout);
 }

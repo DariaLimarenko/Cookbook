@@ -34,20 +34,29 @@ export function renderPantry(target: HTMLElement): void {
   const disclosure = node("details"); disclosure.className = "pantry-editor"; const summary = node("summary", "Добавить продукт"); summary.className = "primary link-button";
   cancel.addEventListener("click", () => { reset(); disclosure.open = false; summary.focus(); }); form.append(nameLabel, quantityLabel, unitLabel, expiryLabel, expiryHint, message, submit, cancel); disclosure.append(summary, form);
   const searchLabel = node("label", "Найти продукт"); const search = node("input"); search.type = "search"; searchLabel.append(search);
-  const list = node("ul"); list.className = "pantry-list"; const empty = node("p"); empty.setAttribute("role", "status");
+  const table = node("table"); table.className = "pantry-table"; table.setAttribute("aria-label", "Демонстрационные продукты");
+  const header = node("thead"); const headerRow = node("tr");
+  ["Продукт", "Количество", "Срок годности", "Состояние", "Действия"].forEach((label) => { const th = node("th", label); th.scope = "col"; headerRow.append(th); });
+  header.append(headerRow); const list = node("tbody"); table.append(header, list);
+  const stateHint = node("p", "Состояние отражает только количество. Правила оценки срока годности пока не согласованы."); stateHint.className = "app-description pantry-state-hint";
+  const empty = node("p"); empty.setAttribute("role", "status");
   function edit(entry: PantryItem): void { disclosure.open = true; editing = entry.id; name.value = entry.name; quantity.value = String(entry.quantity); unit.value = entry.unit; expiry.value = entry.expires ?? ""; submit.textContent = "Изменить в демонстрации"; cancel.hidden = false; message.hidden = true; name.focus(); }
   function render(): void {
     list.replaceChildren(); const filtered = items.filter((entry) => normalizeName(entry.name).includes(normalizeName(search.value)));
     empty.textContent = filtered.length ? "" : items.length ? "По вашему запросу продуктов не найдено." : "Список пуст. Добавьте продукт для демонстрации.";
+    table.hidden = !filtered.length; stateHint.hidden = !filtered.length;
     filtered.forEach((entry) => {
-      const li = node("li"); const text = node("span", `${entry.name} — ${entry.quantity} ${entry.unit}${entry.quantity === 0 ? " (нет в наличии)" : ""}; срок: ${entry.expires || "не указан"}`);
-      const editButton = btn(`Изменить: ${entry.name}`); editButton.addEventListener("click", () => edit(entry));
-      const remove = btn(`Удалить: ${entry.name}`); const confirmBox = node("span"); confirmBox.hidden = true;
+      const row = node("tr");
+      function cell(label: string, value: string): HTMLTableCellElement { const td = node("td", value); td.dataset.label = label; return td; }
+      row.append(cell("Продукт", entry.name), cell("Количество", `${entry.quantity} ${entry.unit}`), cell("Срок годности", entry.expires || "Не указан"), cell("Состояние", entry.quantity > 0 ? "В наличии" : "Нет в наличии"));
+      const editButton = btn("Изменить"); editButton.setAttribute("aria-label", `Изменить: ${entry.name}`); editButton.addEventListener("click", () => edit(entry));
+      const remove = btn("Удалить"); remove.setAttribute("aria-label", `Удалить: ${entry.name}`); const confirmBox = node("span"); confirmBox.hidden = true;
       const yes = btn("Да, удалить"); const no = btn("Отмена");
       remove.addEventListener("click", () => { confirmBox.hidden = false; yes.focus(); });
       no.addEventListener("click", () => { confirmBox.hidden = true; remove.focus(); });
-      yes.addEventListener("click", () => { const index = items.findIndex((value) => value.id === entry.id); if (index >= 0) items.splice(index, 1); if (editing === entry.id) reset(); render(); });
-      confirmBox.append(node("span", "Удалить продукт из демонстрации? "), yes, no); li.append(text, editButton, remove, confirmBox); list.append(li);
+      yes.addEventListener("click", () => { const index = items.findIndex((value) => value.id === entry.id); if (index >= 0) items.splice(index, 1); if (editing === entry.id) reset(); render(); search.focus(); });
+      const actions = cell("Действия", ""); actions.className = "pantry-actions";
+      confirmBox.append(node("span", "Удалить продукт из демонстрации? "), yes, no); actions.append(editButton, remove, confirmBox); row.append(actions); list.append(row);
     });
   }
   search.addEventListener("input", render);
@@ -60,5 +69,5 @@ export function renderPantry(target: HTMLElement): void {
     const index = items.findIndex((entry) => entry.id === editing); if (index < 0) items.push(data); else items[index] = data;
     reset(); render(); disclosure.open = false; summary.focus();
   });
-  target.append(disclosure, searchLabel, empty, list); render();
+  target.append(disclosure, searchLabel, empty, stateHint, table); render();
 }

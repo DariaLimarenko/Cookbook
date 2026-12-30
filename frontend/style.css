@@ -169,3 +169,28 @@ dialog { width: min(90vw, 460px); border: 1px solid #dfcfbe; border-radius: 14px
   .recipe-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recipe-editor > fieldset, .recipe-editor > .photo-preview, .recipe-editor > [role="status"], .recipe-editor > .form-message, .recipe-editor > button, .recipe-editor > label:has(input[type="file"]) { grid-column: 1 / -1; }
 }
+/* Pantry table and recipe editor sidebar. */
+.pantry-table { width: 100%; table-layout: fixed; border-spacing: 0; border: 1px solid #e9ded2; border-radius: 12px; background: #fff; }
+.pantry-table th, .pantry-table td { padding: 14px 12px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.pantry-table th { color: #71594b; font-size: 12px; font-weight: 700; }
+.pantry-table tbody tr + tr td { border-top: 1px solid #f0e8df; }
+.pantry-table th:first-child { width: 25%; } .pantry-table th:last-child { width: 27%; }
+.pantry-actions button { margin: 0 6px 6px 0; }
+.pantry-actions > span:not([hidden]) { display: block; padding-top: 6px; }
+.pantry-state-hint { font-size: 13px; }
+.recipe-editor-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, .8fr); gap: 20px; align-items: start; }
+.recipe-editor-layout .recipe-editor { max-width: none; min-width: 0; }
+.recipe-editor-sidebar { padding: 22px; background: white; border: 1px solid #e9ded2; border-radius: 12px; }
+.recipe-editor-sidebar h2 { margin: 0; font: 25px Georgia, serif; }
+.recipe-editor-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.recipe-editor-actions > * { flex: 1 1 140px; }
+@media (max-width: 760px) {
+  .recipe-editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .pantry-table, .pantry-table tbody, .pantry-table tr, .pantry-table td { display: block; }
+  .pantry-table { background: transparent; border: 0; }
+  .pantry-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .pantry-table tr { padding: 10px 14px; margin: 12px 0; border: 1px solid #e9ded2; border-radius: 12px; background: #fff; }
+  .pantry-table td { padding: 7px 0; }
+  .pantry-table tbody tr + tr td { border: 0; }
+  .pantry-table td::before { content: attr(data-label) ': '; display: block; margin-bottom: 4px; color: #71594b; font-size: 12px; font-weight: 700; }
+}
