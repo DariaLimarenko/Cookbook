@@ -1,6 +1,7 @@
 import { demoRecipes, type Ingredient, type Recipe, type Unit } from "./recipes.js";
 import { normalizeName, pantryList, type PantryItem } from "./pantry.js";
 import { designPhoto } from "./design-photo.js";
+import { expiryStatus, localCalendarDate } from "./expiry.js";
 
 const dimensions: Record<Unit, [string, number]> = { "г": ["масса", 1], "кг": ["масса", 1000], "мл": ["объём", 1], "л": ["объём", 1000], "шт.": ["штуки", 1] };
 export function availability(ingredient: Ingredient, items: PantryItem[]): string {
@@ -22,7 +23,29 @@ export function availability(ingredient: Ingredient, items: PantryItem[]): strin
 }
 
 // Одинаковые продукты в совместимых единицах нужно сравнивать с запасом суммарно.
-export function recipeAvailability(ingredients: Ingredient[], items: PantryItem[]): string[] {
+export function usableForRecipeSearch(items: PantryItem[], today = localCalendarDate()): PantryItem[] {
+  return items.filter((item) => item.quantity > 0 && !["expired", "invalid"].includes(expiryStatus(item.expires, today)));
+}
+
+// В поиске партии с одинаковым названием и совместимыми единицами суммируются.
+export function searchAvailability(ingredient: Ingredient, items: PantryItem[], today = localCalendarDate()): string {
+  const [dimension, scale] = dimensions[ingredient.unit]; const needed = ingredient.quantity * scale;
+  if (!Number.isFinite(needed)) return `Проверьте количество: ${ingredient.name} — значение слишком велико для расчёта.`;
+  const matching = usableForRecipeSearch(items, today).filter((item) => normalizeName(item.name) === normalizeName(ingredient.name));
+  const compatible = matching.filter((item) => dimensions[item.unit][0] === dimension);
+  const incompatible = matching.filter((item) => dimensions[item.unit][0] !== dimension);
+  const available = compatible.reduce((sum, item) => sum + item.quantity * dimensions[item.unit][1], 0);
+  if (!Number.isFinite(available)) return `Проверьте количество: ${ingredient.name} — значение слишком велико для расчёта.`;
+  const difference = needed - available;
+  const tolerance = Number.EPSILON * 8 * Math.max(Math.abs(needed), Math.abs(available));
+  if (compatible.length && difference <= tolerance) return `Достаточно: ${ingredient.name}`;
+  const missing = difference / scale; const displayed = Number(missing.toFixed(3));
+  const shortage = `Не хватает: ${ingredient.name} — ${displayed === 0 ? "менее 0,001" : displayed} ${ingredient.unit}`;
+  if (incompatible.length) return `${shortage}; проверьте несовместимые единицы (${Array.from(new Set(incompatible.map((item) => item.unit))).join(", ")} и ${ingredient.unit}).`;
+  return shortage;
+}
+
+export function recipeAvailability(ingredients: Ingredient[], items: PantryItem[], today?: string): string[] {
   const groups = new Map<string, Ingredient>();
   for (const ingredient of ingredients) {
     const [dimension, scale] = dimensions[ingredient.unit];
@@ -32,11 +55,18 @@ export function recipeAvailability(ingredients: Ingredient[], items: PantryItem[
     if (existing) existing.quantity += ingredient.quantity * scale;
     else groups.set(key, { name: ingredient.name, quantity: ingredient.quantity * scale, unit: base });
   }
-  return Array.from(groups.values(), (ingredient) => availability(ingredient, items));
+  return Array.from(groups.values(), (ingredient) => today === undefined ? availability(ingredient, items) : searchAvailability(ingredient, items, today));
+}
+
+export function findRecipeMatches(recipes: Recipe[], items: PantryItem[], today = localCalendarDate()): { recipe: Recipe; checks: string[] }[] {
+  const usable = usableForRecipeSearch(items, today);
+  const matches = recipes.filter((recipe) => recipe.ingredients.some((ingredient) => usable.some((item) => normalizeName(item.name) === normalizeName(ingredient.name))))
+    .map((recipe) => ({ recipe, checks: recipeAvailability(recipe.ingredients, usable, today) }));
+  return matches.sort((a, b) => a.checks.filter((c) => !c.startsWith("Достаточно:")).length - b.checks.filter((c) => !c.startsWith("Достаточно:")).length);
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = ""): HTMLElementTagNameMap[K] { const n = document.createElement(tag); n.textContent = text; return n; }
 export function renderIngredientSearch(target: HTMLElement): void {
-  const explanation = node("p", "Демонстрационный расчёт сравнивает названия без учёта регистра и пробелов; кг переводятся в г, л — в мл. Округление до трёх знаков предварительное."); explanation.className = "app-description";
+  const explanation = node("p", "Демонстрация: просроченные продукты не учитываются. Срок действует до конца указанного местного дня; правило сервера ещё согласуется. Названия сравниваются без учёта регистра и пробелов; кг переводятся в г, л — в мл. Округление до трёх знаков предварительное."); explanation.className = "app-description";
   const stock = pantryList();
   const summary = node("p", stock.length ? `Продуктов в демонстрационных запасах: ${stock.length}` : "Добавьте продукты в разделе «Мои продукты», затем вернитесь к поиску.");
   const link = node("a", "Перейти к продуктам"); link.href = "#/pantry"; link.className = "app-link";
@@ -49,12 +79,11 @@ export function renderIngredientSearch(target: HTMLElement): void {
   run.addEventListener("click", async () => {
     run.disabled = true; results.replaceChildren(node("p", "Ищем рецепты…"));
     try {
-      const current = pantryList();
-      if (!current.some((item) => item.quantity > 0)) { results.replaceChildren(node("p", "Добавьте хотя бы один имеющийся продукт с количеством больше нуля.")); return; }
+      const current = pantryList(); const today = localCalendarDate();
+      if (!usableForRecipeSearch(current, today).length) { results.replaceChildren(node("p", "Добавьте хотя бы один непросроченный продукт с количеством больше нуля.")); return; }
       const recipes = await demoRecipes.list();
       if (!results.isConnected) return;
-      const matches = recipes.filter((recipe) => recipe.ingredients.some((ingredient) => current.some((item) => item.quantity > 0 && normalizeName(item.name) === normalizeName(ingredient.name)))).map((recipe: Recipe) => ({ recipe, checks: recipeAvailability(recipe.ingredients, current) }));
-      matches.sort((a, b) => a.checks.filter((c) => !c.startsWith("Достаточно:")).length - b.checks.filter((c) => !c.startsWith("Достаточно:")).length);
+      const matches = findRecipeMatches(recipes, current, today);
       results.replaceChildren(); results.className = "recipe-grid ingredient-results";
       if (!matches.length) results.append(node("p", "Рецептов с этими продуктами не найдено."));
       matches.forEach(({ recipe, checks }) => {

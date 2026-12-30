@@ -9,6 +9,8 @@ assert.equal(result.items.find(x => x.name === 'Мука').quantity, 1000);
 assert.equal(result.items.find(x => x.name === 'Мука').bought, true);
 assert.equal(result.items.find(x => x.name === 'Молоко').quantity, 1500);
 assert.equal(result.items.find(x => x.name === 'Чай').bought, true);
+// Для списка покупок правила срока годности пока не менялись.
+assert.equal(calculateShopping([entries[0]], [recipe], [{id:'expired',name:'Мука',quantity:0.5,unit:'кг',expires:'2000-01-01'}], []).items.some(x => x.name === 'Мука'), false);
 assert.equal(calculateShopping(entries, [recipe], [{id:'p',name:'Мука',quantity:2,unit:'л'}], old).warnings.length, 1);
 assert.throws(() => calculateShopping(entries, [], [], []), /Missing recipe/);
 const tiny = { ...recipe, ingredients: [{name:'Специя',quantity:0.0001,unit:'г'}] };

@@ -1,4 +1,5 @@
 import type { Unit } from "./recipes.js";
+import { expiryStatus, localCalendarDate, pantryStatus } from "./expiry.js";
 export interface PantryItem { id: string; name: string; quantity: number; unit: Unit; expires?: string }
 const items: PantryItem[] = [];
 export const normalizeName = (name: string): string => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("ru");
@@ -25,7 +26,7 @@ export function renderPantry(target: HTMLElement): void {
   const unitLabel = node("label", "Единица"); const unit = node("select");
   (["г", "кг", "мл", "л", "шт."] as Unit[]).forEach((value) => { const option = node("option", value); option.value = value; unit.append(option); }); unitLabel.append(unit);
   const expiryLabel = node("label", "Срок годности (необязательно)"); const expiry = node("input"); expiry.type = "date"; expiryLabel.append(expiry);
-  const expiryHint = node("p", "Срок хранится только в демонстрации; правила уведомлений ещё согласуются."); expiryHint.className = "app-description";
+  const expiryHint = node("p", "Демонстрация: срок действует до конца указанного местного дня; предупреждение — за два дня. Правила сервера ещё согласуются."); expiryHint.className = "app-description";
   const message = node("p"); message.setAttribute("role", "alert"); message.hidden = true; message.className = "form-message";
   const submit = node("button", "Добавить в демонстрации"); submit.type = "submit"; submit.className = "primary";
   const cancel = btn("Отменить изменение"); cancel.hidden = true;
@@ -38,17 +39,18 @@ export function renderPantry(target: HTMLElement): void {
   const header = node("thead"); const headerRow = node("tr");
   ["Продукт", "Количество", "Срок годности", "Состояние", "Действия"].forEach((label) => { const th = node("th", label); th.scope = "col"; headerRow.append(th); });
   header.append(headerRow); const list = node("tbody"); table.append(header, list);
-  const stateHint = node("p", "Состояние отражает только количество. Правила оценки срока годности пока не согласованы."); stateHint.className = "app-description pantry-state-hint";
+  const stateHint = node("p", "Демонстрация: срок действует до конца указанного местного дня. За два дня и в день срока показывается предупреждение; правила сервера ещё согласуются."); stateHint.className = "app-description pantry-state-hint";
   const empty = node("p"); empty.setAttribute("role", "status");
   function edit(entry: PantryItem): void { disclosure.open = true; editing = entry.id; name.value = entry.name; quantity.value = String(entry.quantity); unit.value = entry.unit; expiry.value = entry.expires ?? ""; submit.textContent = "Изменить в демонстрации"; cancel.hidden = false; message.hidden = true; name.focus(); }
   function render(): void {
     list.replaceChildren(); const filtered = items.filter((entry) => normalizeName(entry.name).includes(normalizeName(search.value)));
     empty.textContent = filtered.length ? "" : items.length ? "По вашему запросу продуктов не найдено." : "Список пуст. Добавьте продукт для демонстрации.";
     table.hidden = !filtered.length; stateHint.hidden = !filtered.length;
+    const today = localCalendarDate();
     filtered.forEach((entry) => {
       const row = node("tr");
       function cell(label: string, value: string): HTMLTableCellElement { const td = node("td", value); td.dataset.label = label; return td; }
-      row.append(cell("Продукт", entry.name), cell("Количество", `${entry.quantity} ${entry.unit}`), cell("Срок годности", entry.expires || "Не указан"), cell("Состояние", entry.quantity > 0 ? "В наличии" : "Нет в наличии"));
+      row.append(cell("Продукт", entry.name), cell("Количество", `${entry.quantity} ${entry.unit}`), cell("Срок годности", entry.expires || "Не указан"), cell("Состояние", pantryStatus(entry.quantity, entry.expires, today)));
       const editButton = btn("Изменить"); editButton.setAttribute("aria-label", `Изменить: ${entry.name}`); editButton.addEventListener("click", () => edit(entry));
       const remove = btn("Удалить"); remove.setAttribute("aria-label", `Удалить: ${entry.name}`); const confirmBox = node("span"); confirmBox.hidden = true;
       const yes = btn("Да, удалить"); const no = btn("Отмена");
@@ -63,6 +65,7 @@ export function renderPantry(target: HTMLElement): void {
   form.addEventListener("submit", (event) => {
     event.preventDefault(); const amount = Number(quantity.value); const normalized = normalizeName(name.value);
     if (!normalized || !quantity.value || !Number.isFinite(amount) || amount < 0 || !quantity.checkValidity()) { message.textContent = "Введите название и неотрицательное количество."; message.hidden = false; (!normalized ? name : quantity).focus(); return; }
+    if (expiry.value && expiryStatus(expiry.value) === "invalid") { message.textContent = "Укажите корректную дату срока годности с четырёхзначным годом."; message.hidden = false; expiry.focus(); return; }
     const duplicate = items.find((entry) => normalizeName(entry.name) === normalized && entry.id !== editing);
     if (duplicate) { message.textContent = "Такой продукт уже есть. Его можно изменить в списке ниже."; message.hidden = false; return; }
     const data: PantryItem = { id: editing ?? crypto.randomUUID(), name: name.value.trim(), quantity: amount, unit: unit.value as Unit, expires: expiry.value || undefined };
