@@ -59,6 +59,11 @@ export async function renderShopping(target: HTMLElement): Promise<void> {
     const status = node("p", stale ? "Список может быть неактуален. Обновите его после проверки меню и запасов." : "Список соответствует последнему демонстрационному расчёту."); status.setAttribute("role", "status"); wrapper.append(status);
     const warnings = calculationWarnings.get(week) ?? [];
     if (warnings.length) wrapper.append(node("p", warnings.join(" ")));
+    const period = node("section"); period.className = "shopping-period"; period.append(node("h2", "Сформировать список"));
+    const weekButton = button("Вся неделя"); weekButton.setAttribute("aria-pressed", "true");
+    const daysButton = button("Выбранные дни"); daysButton.disabled = true; daysButton.setAttribute("aria-describedby", "shopping-days-hint");
+    const daysHint = node("p", "Выбор отдельных дней требует согласования и пока недоступен."); daysHint.id = "shopping-days-hint"; daysHint.className = "app-description";
+    period.append(weekButton, daysButton, daysHint); wrapper.append(period);
     const update = button("Обновить список"); const confirmation = node("div"); confirmation.hidden = true;
     const yes = button("Подтвердить пересчёт"); const no = button("Отмена");
     update.addEventListener("click", () => { confirmation.hidden = false; yes.focus(); });
@@ -76,19 +81,20 @@ export async function renderShopping(target: HTMLElement): Promise<void> {
     const error = node("p"); error.setAttribute("role", "alert"); const add = node("button", "Добавить вручную в демонстрации"); add.className = "primary"; add.type = "submit";
     form.append(nameLabel, amountLabel, unitLabel, error, add);
     form.addEventListener("submit", (event) => { event.preventDefault(); const value = Number(amount.value); if (!name.value.trim() || !Number.isFinite(value) || value < 0.001) { error.textContent = "Введите название и количество не меньше 0,001."; (!name.value.trim() ? name : amount).focus(); return; } entries.push({ id: crypto.randomUUID(), name: name.value.trim(), quantity: value, unit: unit.value as Unit, manual: true, bought: false }); lists.set(week, entries); render("name"); });
-    wrapper.append(form);
+    const disclosure = node("details"); disclosure.className = "shopping-editor"; const summary = node("summary", "Добавить вручную"); summary.className = "secondary link-button"; disclosure.append(summary, form); wrapper.append(disclosure);
     if (!entries.length) wrapper.append(node("p", "Список пуст. Добавьте продукт вручную или подтвердите расчёт по меню."));
     const list = node("ul"); list.className = "pantry-list";
     entries.forEach((entry) => {
-      const li = node("li"); const label = node("label", `${entry.name} (${entry.manual ? "добавлено вручную" : "из меню"})`); const check = node("input"); check.type = "checkbox"; check.checked = entry.bought; label.prepend(check); li.append(label);
+      const li = node("li"); const label = node("label", `${entry.name} (${entry.manual ? "добавлено вручную" : "из меню"})`); label.className = entry.bought ? "purchase-label bought" : "purchase-label"; const check = node("input"); check.type = "checkbox"; check.checked = entry.bought; label.prepend(check); li.append(label);
       const amountLabel = node("label", `Количество, ${entry.unit}`); const amount = node("input"); amount.type = "number"; amount.min = "0.001"; amount.step = "any"; amount.value = String(entry.quantity); amountLabel.append(amount); li.append(amountLabel);
       const feedback = node("span"); feedback.setAttribute("role", "status");
       amount.addEventListener("change", () => { const value = Number(amount.value); if (Number.isFinite(value) && value >= 0.001) { entry.quantity = value; lists.set(week, entries); feedback.textContent = entry.manual ? "Изменено в демонстрации." : "При пересчёте это количество будет заменено."; if (check.checked) check.dispatchEvent(new Event("change")); } else { amount.value = String(entry.quantity); feedback.textContent = "Укажите количество не меньше 0,001."; } });
       const remove = button(`Удалить: ${entry.name}`); remove.addEventListener("click", () => { entries = entries.filter((item) => item !== entry); lists.set(week, entries); render("update"); });
       const offer = node("div"); offer.hidden = true; const confirm = button("Добавить в демонстрационные запасы");
       const purchaseId = `${week}|${entry.id}`;
+      if (transferred.has(purchaseId)) { check.disabled = true; amount.disabled = true; remove.disabled = true; const hint = node("p", "Перенос уже выполнен в демонстрации. Изменение и отмена потребуют согласования с сервером."); hint.className = "app-description"; li.append(hint); }
       check.addEventListener("change", () => {
-        entry.bought = check.checked; lists.set(week, entries); offer.hidden = !check.checked;
+        entry.bought = check.checked; label.classList.toggle("bought", entry.bought); lists.set(week, entries); offer.hidden = !check.checked;
         if (check.checked) {
           if (transferred.has(purchaseId)) offer.replaceChildren(node("p", "Эта покупка уже учтена в демонстрационных запасах."));
           else offer.replaceChildren(node("p", `Добавить ${entry.name} — ${entry.quantity} ${entry.unit} в демонстрационные запасы?`), confirm);
@@ -97,12 +103,12 @@ export async function renderShopping(target: HTMLElement): Promise<void> {
       confirm.addEventListener("click", () => {
         if (transferred.has(purchaseId)) { offer.replaceChildren(node("p", "Эта покупка уже учтена в демонстрационных запасах.")); return; }
         if (!addDemoPurchase(entry.name, entry.quantity, entry.unit)) { offer.replaceChildren(node("p", "Не удалось добавить продукт: проверьте количество и единицы в запасах.")); return; }
-        transferred.add(purchaseId); status.textContent = "Список может быть неактуален. Обновите его после проверки меню и запасов."; offer.replaceChildren(node("p", "Добавлено только в демонстрационные запасы; сервер не изменён. Список покупок может быть неактуален."));
+        transferred.add(purchaseId); check.disabled = true; amount.disabled = true; remove.disabled = true; status.textContent = "Список может быть неактуален. Обновите его после проверки меню и запасов."; offer.replaceChildren(node("p", "Добавлено только в демонстрационные запасы; сервер не изменён. Изменение и отмена переноса пока недоступны."));
       });
       li.append(feedback, remove, offer); list.append(li);
     }); wrapper.append(list);
     if (focusTarget === "update") update.focus();
-    else if (focusTarget === "name") name.focus();
+    else if (focusTarget === "name") summary.focus();
   }
   render();
 }

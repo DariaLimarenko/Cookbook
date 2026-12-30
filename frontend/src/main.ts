@@ -44,8 +44,8 @@ function setMode(next: Mode, focus = true): void {
   inputs.name.required = registering;
   inputs.confirm.required = registering;
   inputs.password.autocomplete = registering ? "new-password" : "current-password";
-  element("form-title").textContent = registering ? "Давайте знакомиться" : "Рады вас видеть";
-  element("form-description").textContent = registering ? "Создайте аккаунт, чтобы сохранять свои кулинарные идеи." : "Войдите, чтобы продолжить готовить с удовольствием.";
+  element("form-title").textContent = registering ? "Создать аккаунт" : "С возвращением!";
+  element("form-description").textContent = registering ? "Создайте аккаунт, чтобы сохранять свои кулинарные идеи." : "Войдите, чтобы продолжить";
   submit.innerHTML = `${registering ? "Создать аккаунт" : "Войти"} <span aria-hidden="true">↗</span>`;
   element("switch-hint-text").textContent = registering ? "Уже есть аккаунт?" : "Ещё нет аккаунта?";
   element("switch-bottom").textContent = registering ? "Войти" : "Зарегистрироваться";
@@ -132,6 +132,11 @@ logout.addEventListener("click", async () => {
     form.reset(); busy(false); setMode("login", false); element("form-title").focus();
   } catch (error) { describeError(error, "account-message"); }
   finally { busy(false); logout.textContent = "Выйти"; }
+});
+
+window.addEventListener("cookbook-session-ended", () => {
+  element("account-view").hidden = true; element("auth-view").hidden = false;
+  form.reset(); busy(false); setMode("login", false);
 });
 
 function showUser(user: User, focus = false): void {
