@@ -139,3 +139,33 @@ dialog { width: min(90vw, 460px); border: 1px solid #dfcfbe; border-radius: 14px
 .catalog-tabs { display: flex; gap: 8px; margin-top: 20px; }
 .catalog-tabs [aria-pressed="true"] { background: #543c36; color: white; }
 .eyebrow { color: #80634f; }
+/* The square logo is taken from page 9 of the supplied prototype. */
+.auth-brand .brand-mark, .app-brand .brand-mark { background: #4a1909 var(--cookbook-logo) center / cover no-repeat; border: 0; font-size: 0; flex: none; }
+.ingredient-results { margin-top: 24px; }
+.ingredient-results .recipe-card { min-width: 0; }
+.ingredient-results .recipe-card ul { padding-left: 20px; overflow-wrap: anywhere; }
+.link-button { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+@media (max-width: 400px) {
+  .app-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding-inline: 8px; }
+  .app-brand { justify-self: center; gap: 4px; font-size: 17px; }
+  .app-brand .brand-mark { width: 26px; height: 26px; }
+  .menu-toggle, .account-link { min-height: 38px; padding: 6px; font-size: 11px; }
+  .catalog-tabs { flex-wrap: wrap; }
+  .auth-card { padding-inline: 16px; }
+}
+@media (max-width: 320px) {
+  body { min-width: 0; }
+  .app-header { grid-template-columns: 1fr 1fr; grid-template-areas: "menu account" "brand brand"; }
+  .menu-toggle { grid-area: menu; }
+  .account-link { grid-area: account; }
+  .app-brand { grid-area: brand; }
+}
+.recipe-detail { background: transparent; border: 0; padding: 0; }
+.recipe-detail > .recipe-badge { margin-left: 12px; }
+.ingredient-panel { background: #fff; }
+.shopping-period h2 { font: 25px Georgia, serif; }
+.shopping-period button + button { margin-left: 8px; }
+@media (min-width: 700px) {
+  .recipe-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recipe-editor > fieldset, .recipe-editor > .photo-preview, .recipe-editor > [role="status"], .recipe-editor > .form-message, .recipe-editor > button, .recipe-editor > label:has(input[type="file"]) { grid-column: 1 / -1; }
+}

@@ -15,7 +15,7 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
   catch { status.textContent = "Не удалось загрузить рецепт."; return; }
   if (!target.isConnected) return;
   if (id && (!recipe || recipe.source !== "mine")) { status.textContent = "Личный рецепт не найден или недоступен для изменения."; return; }
-  const form = item("form"); form.className = "editor"; form.noValidate = true;
+  const form = item("form"); form.className = "editor recipe-editor"; form.noValidate = true;
   const title = field("Название", "text", recipe?.title); title.input.required = true; title.input.maxLength = 100;
   const category = field("Категория", "text", recipe?.category); category.input.required = true; category.input.maxLength = 100;
   const servings = field("Количество порций", "number", String(recipe?.servings ?? 1)); servings.input.required = true; servings.input.min = "1"; servings.input.step = "1";
@@ -60,7 +60,7 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
       if (readId !== photoReadId) return;
       if (typeof reader.result !== "string") { photoReading = false; photoInvalid = true; photoStatus.textContent = "Не удалось прочитать фото. Выберите его снова или уберите фотографию."; return; }
       const data = reader.result;
-      preview.onload = () => { if (readId !== photoReadId) return; photoReading = false; photoData = data; preview.hidden = false; photoStatus.textContent = "Фото доступно только до обновления страницы."; };
+      preview.onload = () => { if (readId !== photoReadId) return; photoReading = false; photoData = data; preview.hidden = false; photoStatus.textContent = "Фото доступно только до обновления страницы."; clearPhotoError(); };
       preview.onerror = () => { if (readId !== photoReadId) return; photoReading = false; photoInvalid = true; preview.hidden = true; photoStatus.textContent = "Файл не является подходящим изображением. Выберите другой или уберите фотографию."; };
       preview.src = data;
     };
@@ -68,9 +68,12 @@ export async function renderEditor(target: HTMLElement, id?: string): Promise<vo
     reader.readAsDataURL(selected);
   });
   const removePhoto = button("Убрать фотографию");
-  removePhoto.addEventListener("click", () => { photoReadId++; photoReading = false; photoInvalid = false; photoData = undefined; photo.input.value = ""; preview.hidden = true; preview.removeAttribute("src"); photoStatus.textContent = "Фотография убрана из демонстрации."; });
+  removePhoto.addEventListener("click", () => { photoReadId++; photoReading = false; photoInvalid = false; photoData = undefined; photo.input.value = ""; preview.hidden = true; preview.removeAttribute("src"); photoStatus.textContent = "Фотография убрана из демонстрации."; clearPhotoError(); });
   form.append(photo.label, preview, photoStatus, removePhoto);
   const message = item("p"); message.className = "form-message"; message.hidden = true; message.setAttribute("role", "alert");
+  function clearPhotoError(): void {
+    if (message.textContent === "Исправьте ошибку фотографии или уберите её." || message.textContent === "Подождите, пока подготовится фотография.") { message.textContent = ""; message.hidden = true; }
+  }
   const submit = item("button", "Сохранить в демонстрации"); submit.type = "submit"; submit.className = "primary";
   form.append(message, submit);
   function snapshot(): string {

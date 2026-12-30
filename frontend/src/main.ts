@@ -1,5 +1,8 @@
 import { ApiError, authenticate, currentUser, record, signOut, type User } from "./auth-api.js";
 import { startRouter } from "./spa.js";
+import { designLogo } from "./design-logo.js";
+
+document.documentElement.style.setProperty("--cookbook-logo", `url("${designLogo}")`);
 
 type Mode = "login" | "register";
 type Field = "name" | "email" | "password" | "confirm";
